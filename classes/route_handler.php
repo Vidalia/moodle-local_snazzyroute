@@ -68,7 +68,7 @@ abstract class route_handler {
     /**
      * Search and discover routes to handle.
      *
-     * @return array{array{route_handler, string, string[]}} Handler, moodleurl, snazzyurls
+     * @return array{string: array{string, string[]}} Handler class: moodleurl, snazzyurls
      */
     public static function discover_routes(): array {
         $cache = cache::make('core', 'routes', [ 'discovered_handlers' ]);
@@ -92,6 +92,8 @@ abstract class route_handler {
     /**
      * Find all declared routes in a component.
      *
+     * @param string $component
+     * @return array{string: array{ string, string[] }}
      * @throws ReflectionException
      */
     private static function discover_routes_in_component(string $component): array {
@@ -117,7 +119,6 @@ abstract class route_handler {
             }
 
             $routes[$classname] = [
-                new $classname,
                 $routeattribute->moodleurl,
                 $routeattribute->snazzyurls,
             ];

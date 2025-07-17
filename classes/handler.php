@@ -52,16 +52,16 @@ class handler {
      * @throws dml_exception
      */
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
-        global $CFG, $DB, $PAGE, $USER, $SESSION, $OUTPUT;
-
-        if (!defined('ABORT_AFTER_CONFIG_CANCEL')) {
-            define('ABORT_AFTER_CONFIG_CANCEL', true);
-        }
+        global $CFG, $DB, $PAGE, $USER, $SESSION, $OUTPUT, $COURSE;
 
         $original = $this->routehandler->to_moodleurl($request);
 
         foreach ($original->params() as $key => $value) {
             $_GET[$key] = $value;
+        }
+
+        if (!defined('ABORT_AFTER_CONFIG')) {
+            define('ABORT_AFTER_CONFIG', true);
         }
 
         ob_start();

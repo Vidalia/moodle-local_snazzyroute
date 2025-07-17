@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_snazzyroute;
 
+use core\lock\lock_config;
+use core\lock\lock_factory;
 use FastRoute\Dispatcher;
 use FastRoute\RouteCollector;
 use moodle_url;
@@ -47,12 +49,24 @@ class route_dispatcher {
      * Constructor.
      */
     public function __construct() {
-        $cachefile = $this->get_cache_file();
 
-        if (file_exists($cachefile)) {
-            $this->dispatcher = cachedDispatcher($this->configure_routes(...), [ 'cacheFile' => $cachefile ]);
-        } else {
+        if (isset($CFG->local_snazzyroute_disable_routecache)) {
             $this->dispatcher = simpleDispatcher($this->configure_routes(...));
+        } else {
+            $cachefile = $this->get_cache_file();
+            $lockfactory = lock_config::get_lock_factory('local_snazzyroute');
+
+            if (!file_exists($cachefile)) {
+                $lock = $lockfactory->get_lock($cachefile, 5);
+            }
+
+            try {
+                $this->dispatcher = cachedDispatcher($this->configure_routes(...), [ 'cacheFile' => $cachefile ]);
+            } finally {
+                if (isset($lock)) {
+                    $lock->release();
+                }
+            }
         }
     }
 
@@ -75,8 +89,8 @@ class route_dispatcher {
 
         $discovered = route_handler::discover_routes();
 
-        foreach ($discovered as [ $handler, $moodleurl, $snazzyurl ]) {
-            $r->addRoute('ANY', $moodleurl, $handler->to_snazzyroute(...));
+        foreach ($discovered as $handlerclass => [ $moodleurl, $snazzyurl ]) {
+            $r->addRoute('ANY', $moodleurl, $handlerclass);
         }
     }
 
@@ -95,9 +109,9 @@ class route_dispatcher {
             return $url;
         }
 
-        $handler = $result[1];
+        $handler = \core\di::get($result[1]);
         $vars = $result[2];
 
-        return $handler($url, $vars);
+        return $handler->to_snazzyroute($url, $vars);
     }
 }

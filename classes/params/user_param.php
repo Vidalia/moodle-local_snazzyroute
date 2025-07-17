@@ -18,12 +18,6 @@ declare(strict_types=1);
 
 namespace local_snazzyroute\params;
 
-use cache;
-use core_cache\application_cache;
-use core_cache\session_cache;
-use core_cache\store;
-use dml_exception;
-
 /**
  * For completeness, to prevent user information being leaked out of URL's, just use the user's ID.
  *

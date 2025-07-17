@@ -23,7 +23,6 @@ use core\router\route_loader as base_route_loader;
 use core\router\route_loader_interface;
 use Slim\App;
 use Slim\Interfaces\RouteInterface;
-use Slim\Routing\RouteCollectorProxy;
 
 /**
  * Snazzy URL rewriter
@@ -36,18 +35,6 @@ use Slim\Routing\RouteCollectorProxy;
 final class route_loader extends base_route_loader implements route_loader_interface {
 
     /**
-     * @var cache Route cache
-     */
-    private cache $cache;
-
-    /**
-     * Constructor.
-     */
-    public function __construct() {
-        $this->cache = cache::make('core', 'routes');
-    }
-
-    /**
      * Configure routes
      *
      * @param App $app
@@ -57,12 +44,26 @@ final class route_loader extends base_route_loader implements route_loader_inter
     public function configure_routes(App $app): array {
         $routes = parent::configure_routes($app);
 
-        $discoveredroutes = route_handler::discover_routes();
-
-        foreach ($discoveredroutes as [ $handler, $moodleurl, $snazzyurls ]) {
+        foreach ($this->get_all_app_routes() as $handlerclass => [ $moodleurl, $snazzyurls ]) {
             foreach ($snazzyurls as $snazzyurl) {
-                $routes[$snazzyurl] = $app->any($snazzyurl, new handler($handler));
+                $routes[$snazzyurl] = $app->any($snazzyurl, new handler(\core\di::get($handlerclass)));
             }
+        }
+
+        return $routes;
+    }
+
+    /**
+     * Get all configured application routes.
+     *
+     * @return array
+     */
+    protected function get_all_app_routes(): array {
+        $cache = cache::make('core', 'routes');
+
+        if (!($routes = $cache->get('app_routes'))) {
+            $routes = route_handler::discover_routes();
+            $cache->set('app_routes', $routes);
         }
 
         return $routes;
