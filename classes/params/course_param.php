@@ -29,7 +29,21 @@ use dml_exception;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-trait course_param {
+#[snazzy_placeholder(name: 'course', value: '[A-Za-z0-9_][A-Za-z0-9_-]+')]
+class course_param extends url_param {
+
+    /**
+     * Allow the matched course field to be configured
+     */
+    public function __construct() {
+        global $CFG;
+
+        if (empty($CFG->local_snazzyroute_course_field)) {
+            $CFG->local_snazzyroute_course_field = 'shortname';
+        }
+
+        assert(in_array($CFG->local_snazzyroute_course_field, [ 'id', 'shortname', 'idnumber', 'fullname' ]));
+    }
 
     /**
      * Convert a courseid to a URL param
@@ -39,15 +53,24 @@ trait course_param {
      * @throws dml_exception
      */
     public function courseid_to_param(int|string $courseid): string {
-        global $DB;
+        global $DB, $CFG;
 
-        $cache = cache::make('core', 'routes', [ self::class ]);
+        $cache = $this->get_cache();
 
         if ($slug = $cache->get("id$courseid")) {
             return $slug;
         }
 
-        $slug = $DB->get_field('course', 'shortname', [ 'id' => $courseid ]);
+        $courseidurl = base_convert("$courseid", 10, 36);
+        $slug = $DB->get_field('course', $CFG->local_snazzyroute_course_field, [ 'id' => $courseid ]);
+
+        $slug = strtolower(preg_replace(
+            pattern: [ '/\s+/', '/[^A-Za-z0-9_-]/', '/-+/' ],
+            replacement: [ '-', '', '-' ],
+            subject: $slug
+        ));
+        $slug = "$slug-$courseidurl";
+
         $cache->set("id$courseid", $slug);
         return $slug;
     }
@@ -60,16 +83,7 @@ trait course_param {
      * @throws dml_exception
      */
     public function param_to_courseid(string $courseparam): int {
-        global $DB;
-
-        $cache = cache::make('core', 'routes', [ self::class ]);
-
-        if ($id = $cache->get("slug$courseparam")) {
-            return (int) $id;
-        }
-
-        $id = (int) $DB->get_field('course', 'id', [ 'shortname' => $courseparam ]);
-        $cache->set("slug$courseparam", $id);
-        return $id;
+        $courseidurl = substr($courseparam, strrpos($courseparam, '-') + 1);
+        return (int) base_convert($courseidurl, 36, 10);
     }
 }

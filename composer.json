@@ -1,0 +1,22 @@
+{
+  "name": "essexuni/moodle-local_snazzyroute",
+  "description": "Snazzy, modern URL routes for Moodle",
+  "type": "moodle-local",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    {
+      "name": "John Maydew",
+      "email": "jdmayd@essex.ac.uk"
+    }
+  ],
+  "suggest": {
+    "ext-bcmath": "*",
+    "ext-gmp": "*"
+  },
+  "extra": {
+    "installer-name": "snazzyroute"
+  },
+  "require-dev": {
+    "sqids/sqids": "^0.5.0"
+  }
+}

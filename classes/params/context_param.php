@@ -30,9 +30,18 @@ use dml_exception;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-trait context_param {
-    use course_param;
-    use user_param;
+class context_param extends url_param {
+
+    /**
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam
+    ) {
+    }
 
     /**
      * Convert a contextid to a URL param
@@ -46,7 +55,7 @@ trait context_param {
 
         return match ($context->contextlevel) {
             CONTEXT_SYSTEM => '-',
-            CONTEXT_COURSE => $this->courseid_to_param($context->instanceid),
+            CONTEXT_COURSE => $this->courseparam->courseid_to_param($context->instanceid),
             default => $context->instanceid
         };
     }
@@ -63,7 +72,7 @@ trait context_param {
         return match (true) {
             $contextparam === '-' => context_system::instance()->id,
             is_numeric($contextparam) => context::instance_by_id((int) $contextparam)->id,
-            default => $this->param_to_courseid($contextparam),
+            default => $this->courseparam->param_to_courseid($contextparam),
         };
     }
 }

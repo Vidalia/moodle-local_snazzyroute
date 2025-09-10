@@ -16,33 +16,43 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\course;
+namespace local_snazzyroute\routes\reports;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * A basic route handler
+ * Route handler for course reports index.
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
-    moodleurl: '/course/view.php',
-    snazzyurls: '/course/{course}'
+#[snazzy_route(
+    moodleurl: '/report/view.php',
+    snazzyurls: '/{course:course}/-/reports'
 )]
-class view_route_handler extends route_handler {
-    use course_param;
+class reports_index_handler extends route_handler {
 
     /**
-     * Converta moodle_url to a snazzy route
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+    ) {
+    }
+
+    /**
+     * Convert a moodle_url to a snazzy route
      *
      * @param moodle_url $url
      * @param array $vars
@@ -51,9 +61,14 @@ class view_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
+
+        $course = ($id = $url->get_param('courseid')) !== null
+            ? $this->courseparam->courseid_to_param($id)
+            : '-';
+
         return new moodle_url(
-            "/course/" . $this->courseid_to_param((int) $url->param('id')),
-            $this->get_params($url, [ 'id' ])
+            "/$course/-/reports",
+            $this->get_params($url, [ 'courseid' ])
         );
     }
 
@@ -66,11 +81,16 @@ class view_route_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $id = $this->param_to_courseid($request->getAttribute('course'));
+        $course = $request->getAttribute('course', false);
+
+        $params = [];
+        if ($course !== '-' && $course !== false) {
+            $params['courseid'] = $this->courseparam->param_to_courseid($course);
+        }
 
         return new moodle_url(
-            '/course/view.php',
-            [ 'id' => $id ]
+            "/report/view.php",
+            array_merge($params, $request->getQueryParams())
         );
     }
 

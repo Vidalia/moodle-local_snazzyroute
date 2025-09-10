@@ -25,15 +25,27 @@ use core_cache\store;
 use dml_exception;
 
 /**
- * Request handler
+ * The section param is any URL section that uses the :section format name.
+ * A snazzy section is the section's ordinal number, followed by a URL slug of the section name.
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-trait section_param {
-    use course_param;
+#[snazzy_placeholder(name: 'section', value: '[0-9a-z]+(?:-[a-z0-9-]+)?')]
+class section_param extends url_param {
+
+    /**
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+    ) {
+    }
 
     /**
      * Convert a sectionid to a course and section URL param
@@ -45,7 +57,7 @@ trait section_param {
     public function sectionid_to_params(int|string $sectionid): array {
         global $DB;
 
-        $cache = cache::make('core', 'routes', [ self::class ]);
+        $cache = $this->get_cache();
 
         if ($slugs = $cache->get("slugs$sectionid")) {
             return $slugs;
@@ -56,50 +68,32 @@ trait section_param {
         $course = $DB->get_record('course', [ 'id' => $section->course ]);
         $sectionname = get_section_name($course, $section);
 
-        $nameslug = '-' . preg_replace(
-                pattern: [ '/\s+/', '/[^A-Za-z0-9-]+/' ],
-                replacement: [ '-', '' ],
-                subject: $sectionname
-            );
+        $nameslug = strtolower(preg_replace(
+            pattern: [ '/\s+/', '/[^A-Za-z0-9-]+/', '/-+/' ],
+            replacement: [ '-', '', '-' ],
+            subject: $sectionname
+        ));
 
-        $slug = "$section->section$nameslug";
-        $courseslug = $this->courseid_to_param((int) $course->id);
+        $sectionidurl = base_convert("$section->id", 10, 36);
+        $slug = "$nameslug-$sectionidurl";
+        $courseslug = $this->courseparam->courseid_to_param((int) $course->id);
 
         $slugs = [ $courseslug, $slug ];
 
         $cache->set("slugs$sectionid", $slugs);
-        $cache->set("id{$courseslug}_$section->section", $sectionid);
 
         return $slugs;
     }
 
     /**
-     * Convert a course param and section param back into a section id.
+     * Convert a section param back into a section id.
      *
-     * @param string $courseslug
      * @param string $sectionslug
      * @return int
-     * @throws dml_exception
      */
-    public function params_to_sectionid(string $courseslug, string $sectionslug): int {
-        global $DB;
+    public function params_to_sectionid(string $sectionslug): int {
+        $sectionidurl = substr($sectionslug, strrpos($sectionslug, '-') + 1);
 
-        $cache = cache::make('core', 'routes', [ self::class ]);
-
-        $sectionnum = (int) substr($sectionslug, strrpos($sectionslug, '-'));
-
-        if ($sectionid = $cache->get("id{$courseslug}_$sectionnum")) {
-            return $sectionid;
-        }
-
-        $sectionid = $DB->get_field(
-            'course_sections',
-            'id',
-            [ 'course' => $this->param_to_courseid($courseslug), 'section' => $sectionnum ]
-        );
-
-        $cache->set("id{$courseslug}_$sectionnum", $sectionid);
-
-        return $sectionid;
+        return (int) base_convert($sectionidurl, 36, 10);
     }
 }

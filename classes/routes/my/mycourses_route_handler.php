@@ -16,37 +16,30 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\mod;
+namespace local_snazzyroute\routes\my;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
-use local_snazzyroute\params\context_param;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\params\module_param;
-use local_snazzyroute\params\section_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for course backups
+ * Route handler for the site index
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
-    moodleurl: '/mod/{module}/view.php',
-    snazzyurls: [
-        "/course/{course}/{section}/{module}",
-    ]
+#[snazzy_route(
+    moodleurl: '/my/courses.php',
+    snazzyurls: '/-/courses'
 )]
-class core_modules_route_handler extends route_handler {
-    use course_param;
-    use section_param;
-    use module_param;
+class mycourses_route_handler extends route_handler {
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -58,15 +51,7 @@ class core_modules_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-        $cmid = (int) $url->param('id');
-        $module = $this->module_to_param($vars['module'], $cmid);
-        [ , $sectionid ] = $this->cmid_to_courseid_sectionid($cmid);
-        [ $course, $section ] = $this->sectionid_to_params($sectionid);
-
-        return new moodle_url(
-            "/course/$course/$section/$module",
-            $this->get_params($url, [ 'id' ])
-        );
+        return new moodle_url('/-/courses', $url->params());
     }
 
     /**
@@ -74,15 +59,10 @@ class core_modules_route_handler extends route_handler {
      *
      * @param ServerRequestInterface $request
      * @return moodle_url
-     * @throws dml_exception
      * @throws moodle_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        [ $module, $instanceid ] = $this->param_to_module($request->getAttribute('module'));
-
-        return new moodle_url(
-            "/mod/$module/view.php",
-            array_merge($request->getQueryParams(), [ 'id' => $instanceid ])
-        );
+        return new moodle_url('/my/courses.php', $request->getQueryParams());
     }
+
 }

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_snazzyroute;
 
+use core\exception\coding_exception;
 use core\lock\lock_config;
 use core\lock\lock_factory;
 use FastRoute\Dispatcher;
@@ -61,7 +62,7 @@ class route_dispatcher {
             }
 
             try {
-                $this->dispatcher = cachedDispatcher($this->configure_routes(...), [ 'cacheFile' => $cachefile ]);
+                $this->dispatcher = cachedDispatcher($this->configure_routes(...), ['cacheFile' => $cachefile]);
             } finally {
                 if (isset($lock)) {
                     $lock->release();

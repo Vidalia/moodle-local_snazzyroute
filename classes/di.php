@@ -19,8 +19,11 @@ declare(strict_types=1);
 namespace local_snazzyroute;
 
 use core\hook\di_configuration;
-use core\router\route_loader as base_route_loader;
 use core\router\route_loader_interface;
+use Sqids\Sqids;
+use Sqids\SqidsInterface;
+use function DI\get;
+use local_snazzyroute\route_loader as snazzy_route_loader;
 
 /**
  * Snazzy URL rewriter
@@ -40,15 +43,16 @@ final class di {
      */
     public static function configure(di_configuration $hook): void {
         global $CFG;
+        require_once("$CFG->dirroot/local/snazzyroute/vendor/autoload.php");
 
         $hook->add_definition(
             id: route_loader_interface::class,
-            definition: \DI\get(route_loader::class)
-            /*definition: fn() => isset($CFG->urlrewriteclass)
-                && $CFG->urlrewriteclass === rewriter::class
-                && $CFG->routerconfigured
-                ? new route_loader()
-                : new base_route_loader()*/
+            definition: get(snazzy_route_loader::class)
+        );
+
+        $hook->add_definition(
+            id: SqidsInterface::class,
+            definition: get(Sqids::class)
         );
 
     }

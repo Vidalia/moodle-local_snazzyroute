@@ -16,11 +16,12 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\course;
+namespace local_snazzyroute\routes\course;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
@@ -34,12 +35,22 @@ use Psr\Http\Message\ServerRequestInterface;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
+#[snazzy_route(
     moodleurl: '/course/edit.php',
-    snazzyurls: '/course/{course}/edit'
+    snazzyurls: '/{course:course}/-/settings'
 )]
 class edit_route_handler extends route_handler {
-    use course_param;
+
+    /**
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+    ) {
+    }
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -53,13 +64,13 @@ class edit_route_handler extends route_handler {
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
         if ($url->param('id') !== null) {
-            $courseparam = $this->courseid_to_param($url->param('id'));
+            $courseparam = $this->courseparam->courseid_to_param($url->param('id'));
         } else {
             $courseparam = '-';
         }
 
         return new moodle_url(
-            "/course/$courseparam/edit",
+            "/$courseparam/-/settings",
             $this->get_params($url, [ 'id' ])
         );
     }
@@ -78,7 +89,7 @@ class edit_route_handler extends route_handler {
 
         $params = [];
         if ($course && $course !== '-') {
-            $params['id'] = $this->param_to_courseid($course);
+            $params['id'] = $this->courseparam->param_to_courseid($course);
         }
 
         return new moodle_url(

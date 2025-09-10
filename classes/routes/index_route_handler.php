@@ -16,30 +16,33 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\grade;
+namespace local_snazzyroute\routes;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for course reports index.
+ * Route handler for the site index
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
-    moodleurl: '/grade/report/index.php',
-    snazzyurls: '/course/{course}/grade'
+#[snazzy_route(
+    moodleurl: '/[index.php]',
+    snazzyurls: [
+        '/-/{home:(?:home)}',
+        '/[index.php]',
+    ]
 )]
-class grade_index_handler extends route_handler {
-    use course_param;
+class index_route_handler extends route_handler {
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -52,14 +55,11 @@ class grade_index_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $course = ($id = $url->get_param('id')) !== null
-            ? $this->courseid_to_param($id)
-            : '-';
+        if (array_key_exists('redirect', $url->params()) && $url->param('redirect') == '0') {
+            return new moodle_url('/-/home', $url->remove_params('redirect'));
+        }
 
-        return new moodle_url(
-            "/course/$course/grade",
-            $this->get_params($url, [ 'id' ])
-        );
+        return new moodle_url('/', $url->params());
     }
 
     /**
@@ -67,21 +67,27 @@ class grade_index_handler extends route_handler {
      *
      * @param ServerRequestInterface $request
      * @return moodle_url
-     * @throws moodle_exception
-     * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course', false);
 
-        $params = [];
-        if ($course !== '-' && $course !== false) {
-            $params['id'] = $this->param_to_courseid($course);
+        if ($request->getAttribute('home', false)) {
+            return new moodle_url(
+                '/index.php',
+                array_merge(
+                    [ 'redirect' => 0 ],
+                    $request->getQueryParams()
+                )
+            );
         }
 
-        return new moodle_url(
-            "/grade/report/index.php",
-            array_merge($params, $request->getQueryParams())
-        );
+        $homepage = get_home_page();
+        return match ($homepage) {
+            HOMEPAGE_MY => new moodle_url('/my/index.php', $request->getQueryParams()),
+            HOMEPAGE_SITE => new moodle_url('/index.php', $request->getQueryParams()),
+            HOMEPAGE_MYCOURSES => new moodle_url('/my/courses.php', $request->getQueryParams()),
+            default => throw new HttpNotFoundException($request, 'Unknown homepage'),
+        };
+
     }
 
 }

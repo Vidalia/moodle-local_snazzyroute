@@ -19,14 +19,17 @@ declare(strict_types=1);
 namespace local_snazzyroute\params;
 
 /**
- * For completeness, to prevent user information being leaked out of URL's, just use the user's ID.
+ * A user url parameter uses the :user format name.
+ * It can either be the magic value 'me', which maps to the currently logged in user, if available,
+ * or an anonymised identifier that mangles the user's ID.
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-trait user_param {
+#[snazzy_placeholder(name: 'user', value: '(?:me|[a-f0-9]+)')]
+class user_param extends url_param {
 
     /**
      * Userid to URL param

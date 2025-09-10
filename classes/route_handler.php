@@ -21,7 +21,7 @@ namespace local_snazzyroute;
 use cache;
 use core\attribute_helper;
 use core_component;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionClass;
@@ -80,7 +80,7 @@ abstract class route_handler {
         $handlers = array_merge(
             ...array_map(
                 self::discover_routes_in_component(...),
-                core_component::get_component_names(includecore: true)
+                discovery_helper::get_components_with_snazzy_references()
             )
         );
 
@@ -97,7 +97,7 @@ abstract class route_handler {
      * @throws ReflectionException
      */
     private static function discover_routes_in_component(string $component): array {
-        $classes = core_component::get_component_classes_in_namespace($component, 'snazzyroutes');
+        $classes = core_component::get_component_classes_in_namespace($component, '');
 
         $routes = [];
 
@@ -109,12 +109,12 @@ abstract class route_handler {
             }
 
             // Does it have a route attribute?
-            if (($routeattribute = attribute_helper::instance($classname, snazzyroute::class)) === null) {
+            if (($routeattribute = attribute_helper::instance($classname, snazzy_route::class)) === null) {
                 continue;
             }
 
             // Shouldn't happen, but this keeps the linter happy.
-            if (!($routeattribute instanceof snazzyroute)) {
+            if (!($routeattribute instanceof snazzy_route)) {
                 continue;
             }
 

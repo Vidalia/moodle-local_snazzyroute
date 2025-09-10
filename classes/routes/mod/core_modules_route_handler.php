@@ -16,13 +16,15 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\backup;
+namespace local_snazzyroute\routes\mod;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
+use local_snazzyroute\params\module_param;
+use local_snazzyroute\params\section_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
@@ -35,13 +37,27 @@ use Psr\Http\Message\ServerRequestInterface;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
-    moodleurl: '/backup/{file:(?:import|backup|restorefile|copy)}.php',
-    snazzyurls: '/course/{course}/{file:(?:import|backup|restorefile|copy)}'
+#[snazzy_route(
+    moodleurl: '/mod/{module}/view.php',
+    snazzyurls: [
+        "/{course:course}/{section:section}/{module}",
+    ]
 )]
-class course_backup_route_handler extends route_handler {
-    use course_param;
-    use context_param;
+class core_modules_route_handler extends route_handler {
+
+    /**
+     * Constructor.
+     *
+     * @param section_param $sectionparam
+     * @param module_param $moduleparam
+     */
+    public function __construct(
+        /** @var section_param $sectionparam */
+        private readonly section_param $sectionparam,
+        /** @var module_param $moduleparam */
+        private readonly module_param $moduleparam,
+    ) {
+    }
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -53,16 +69,13 @@ class course_backup_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-
-        if ($vars['file'] === 'restorefile') {
-            return new moodle_url(
-                "/course/{$this->contextid_to_param($url->param('contextid'))}/{$vars['file']}",
-                $this->get_params($url, [ 'contextid' ])
-            );
-        }
+        $cmid = (int) $url->param('id');
+        $module = $this->moduleparam->module_to_param($vars['module'], $cmid);
+        [ , $sectionid ] = $this->moduleparam->cmid_to_courseid_sectionid($cmid);
+        [ $course, $section ] = $this->sectionparam->sectionid_to_params($sectionid);
 
         return new moodle_url(
-            "/course/{$this->courseid_to_param($url->param('id'))}/{$vars['file']}",
+            "/$course/$section/$module",
             $this->get_params($url, [ 'id' ])
         );
     }
@@ -72,21 +85,15 @@ class course_backup_route_handler extends route_handler {
      *
      * @param ServerRequestInterface $request
      * @return moodle_url
-     * @throws moodle_exception
      * @throws dml_exception
+     * @throws moodle_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-
-        $params = [];
-        if ($request->getAttribute('file') === 'restorefile') {
-            $params['contextid'] = $this->param_to_contextid($request->getAttribute('course'));
-        } else {
-            $params['id'] = $this->param_to_courseid($request->getAttribute('course'));
-        }
+        [ $module, $instanceid ] = $this->moduleparam->param_to_module($request->getAttribute('module'));
 
         return new moodle_url(
-            "/backup/{$request->getAttribute('file')}.php",
-            array_merge($params, $request->getQueryParams())
+            "/mod/$module/view.php",
+            array_merge($request->getQueryParams(), [ 'id' => $instanceid ])
         );
     }
 }

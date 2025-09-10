@@ -16,12 +16,11 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\handler;
+namespace local_snazzyroute\params;
 
 use Attribute;
 
 /**
- * A basic route handler
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -29,24 +28,19 @@ use Attribute;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[Attribute(Attribute::TARGET_CLASS)]
-class snazzyroute {
+class snazzy_placeholder {
 
     /**
-     * @var string[] Array of snazzy URL's mapped by this handler.
-     */
-    public readonly array $snazzyurls;
-
-    /**
-     * Constructor.
+     * Constructor
      *
-     * @param string $moodleurl
-     * @param array|string $snazzyurls
+     * @param string $name The format name
+     * @param string $value The replacement value
      */
     public function __construct(
-        /** @var string $moodleurl The Moodle URL mapped by this handler */
-        public readonly string $moodleurl,
-        array|string $snazzyurls
+        /** @var string $name */
+        public readonly string $name,
+        /** @var string $value */
+        public readonly string $value
     ) {
-        $this->snazzyurls = is_array($snazzyurls) ? $snazzyurls : [ $snazzyurls ];
     }
 }

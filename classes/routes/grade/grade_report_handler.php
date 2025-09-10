@@ -16,11 +16,11 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\reports;
+namespace local_snazzyroute\routes\grade;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\route_handler;
 use moodle_url;
@@ -34,12 +34,22 @@ use Psr\Http\Message\ServerRequestInterface;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
-    moodleurl: '/report/view.php',
-    snazzyurls: '/course/{course}/reports'
+#[snazzy_route(
+    moodleurl: '/grade/report/{report}[/index.php]',
+    snazzyurls: '/{course:course}/-/grade/{report}'
 )]
-class reports_index_handler extends route_handler {
-    use course_param;
+class grade_report_handler extends route_handler {
+
+    /**
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+    ) {
+    }
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -52,13 +62,13 @@ class reports_index_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $course = ($id = $url->get_param('courseid')) !== null
-            ? $this->courseid_to_param($id)
+        $course = ($id = $url->get_param('id')) !== null
+            ? $this->courseparam->courseid_to_param($id)
             : '-';
 
         return new moodle_url(
-            "/course/$course/reports",
-            $this->get_params($url, [ 'courseid' ])
+            "/$course/-/grade/{$vars['report']}",
+            $this->get_params($url, [ 'id' ])
         );
     }
 
@@ -71,15 +81,16 @@ class reports_index_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course', false);
+        $course = $request->getAttribute('course', '-');
+        $report = $request->getAttribute('report', '-');
 
         $params = [];
-        if ($course !== '-' && $course !== false) {
-            $params['courseid'] = $this->param_to_courseid($course);
+        if ($course !== '-') {
+            $params['id'] = $this->courseparam->param_to_courseid($course);
         }
 
         return new moodle_url(
-            "/report/view.php",
+            "/grade/report/$report/index.php",
             array_merge($params, $request->getQueryParams())
         );
     }

@@ -29,7 +29,7 @@ use dml_exception;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-trait module_param {
+class module_param extends url_param {
 
     /**
      * Userid to URL param

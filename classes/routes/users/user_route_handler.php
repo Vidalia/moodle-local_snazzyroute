@@ -16,11 +16,11 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\snazzyroutes\users;
+namespace local_snazzyroute\routes\users;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzyroute;
+use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\user_param;
 use local_snazzyroute\route_handler;
@@ -35,16 +35,28 @@ use Psr\Http\Message\ServerRequestInterface;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzyroute(
+#[snazzy_route(
     moodleurl: '/user/{file:(?:index|view|profile)}.php',
     snazzyurls: [
-        '/users/{userid:(?:me|\d+)}',
-        '/course/{course}/participants[/{userid:(?:me|\d+)}]',
+        '/-/users/{userid:user}',
+        '/{course:course}/-/participants[/{userid:user}]',
     ]
 )]
 class user_route_handler extends route_handler {
-    use user_param;
-    use course_param;
+
+    /**
+     * Constructor.
+     *
+     * @param course_param $courseparam
+     * @param user_param $userparam
+     */
+    public function __construct(
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+        /** @var user_param $userparam */
+        private readonly user_param $userparam
+    ) {
+    }
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -64,17 +76,16 @@ class user_route_handler extends route_handler {
             $userid = $vars['file'] === 'index' ? '' : $url->get_param('id');
 
             return new moodle_url(
-                "/course/"
-                . $this->courseid_to_param($courseid)
-                . "/participants/"
-                . $this->userid_to_param($userid),
+                "/" . $this->courseparam->courseid_to_param($courseid)
+                . "/-/participants"
+                . $this->userparam->userid_to_param($userid),
                 $this->get_params($url, [ 'id', 'course' ])
             );
         }
 
         return new moodle_url(
-            "/users/"
-            . $this->userid_to_param(),
+            "/-/users/"
+            . $this->userparam->userid_to_param(),
             $this->get_params($url, [ 'id' ])
         );
     }
@@ -110,7 +121,7 @@ class user_route_handler extends route_handler {
             return new moodle_url(
                 "/user/index.php",
                 array_merge(
-                    [ 'id' => $this->param_to_courseid($course) ],
+                    [ 'id' => $this->courseparam->param_to_courseid($course) ],
                     $request->getQueryParams()
                 )
             );
@@ -118,10 +129,10 @@ class user_route_handler extends route_handler {
             $params = [];
 
             if ($userid !== false) {
-                $params['id'] = $this->param_to_userid($userid);
+                $params['id'] = $this->userparam->param_to_userid($userid);
             }
             if ($course !== false) {
-                $params['course'] = $this->param_to_courseid($course);
+                $params['course'] = $this->courseparam->param_to_courseid($course);
             }
 
             return new moodle_url(

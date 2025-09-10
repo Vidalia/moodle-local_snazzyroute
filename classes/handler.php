@@ -52,7 +52,8 @@ class handler {
      * @throws dml_exception
      */
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
-        global $CFG, $DB, $PAGE, $USER, $SESSION, $OUTPUT, $COURSE;
+        // phpcs:ignore moodle.NamingConventions.ValidVariableName.VariableNameLowerCase
+        global $CFG, $DB, $PAGE, $USER, $SESSION, $OUTPUT, $COURSE, $ME, $FULLME, $SITE, $SCRIPT, $FULLSCRIPT;
 
         $original = $this->routehandler->to_moodleurl($request);
 

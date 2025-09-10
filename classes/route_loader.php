@@ -19,8 +19,10 @@ declare(strict_types=1);
 namespace local_snazzyroute;
 
 use cache;
+use context_system;
 use core\router\route_loader as base_route_loader;
 use core\router\route_loader_interface;
+use local_snazzyroute\params\url_param;
 use Slim\App;
 use Slim\Interfaces\RouteInterface;
 
@@ -44,8 +46,23 @@ final class route_loader extends base_route_loader implements route_loader_inter
     public function configure_routes(App $app): array {
         $routes = parent::configure_routes($app);
 
+        $placeholderregexes = [];
+        $placeholderreplacements = [];
+
+        foreach (self::get_all_placeholders() as $name => $replacement) {
+            $placeholderregexes[] = '/(.*\{[^:]+:)' . preg_quote($name) . '(\}.*)/';
+            $placeholderreplacements[] = "\\1$replacement\\2";
+        }
+
         foreach ($this->get_all_app_routes() as $handlerclass => [ $moodleurl, $snazzyurls ]) {
             foreach ($snazzyurls as $snazzyurl) {
+
+                // Map and update any placeholders in the snazzy URL.
+                $snazzyurl = preg_replace(
+                    $placeholderregexes,
+                    $placeholderreplacements,
+                    $snazzyurl
+                );
                 $routes[$snazzyurl] = $app->any($snazzyurl, new handler(\core\di::get($handlerclass)));
             }
         }
@@ -67,6 +84,22 @@ final class route_loader extends base_route_loader implements route_loader_inter
         }
 
         return $routes;
+    }
+
+    /**
+     * Get an array of placeholder names => replacement values
+     *
+     * @return array{string: string}
+     */
+    protected function get_all_placeholders(): array {
+        $cache = cache::make('core', 'routes');
+
+        if (!($placeholders = $cache->get('placeholders'))) {
+            $placeholders = url_param::discover_placeholders();
+            $cache->set('placeholders', $placeholders);
+        }
+
+        return $placeholders;
     }
 
 }

@@ -1,0 +1,55 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_snazzyroute\middleware;
+
+use dml_exception;
+use GuzzleHttp\Psr7\Response;
+use local_snazzyroute\route_handler;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Slim\Exception\HttpNotFoundException;
+
+/**
+ * Request handler
+ *
+ * @package    local_snazzyroute
+ * @copyright  2025 University of Essex
+ * @author     John Maydew {@email jdmayd@essex.ac.uk}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class notfound_error_middleware implements MiddlewareInterface {
+
+    /**
+     * Catch SlimPHP RouteNotFound exceptions, and display a nicer 404 error page.
+     *
+     * @param ServerRequestInterface $request
+     * @param RequestHandlerInterface $handler
+     * @return ResponseInterface
+     */
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface {
+        try {
+            return $handler->handle($request);
+        } catch (HttpNotFoundException) {
+            return new Response(403, body: "No.");
+        }
+    }
+
+}

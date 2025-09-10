@@ -21,6 +21,7 @@ namespace local_snazzyroute;
 use core\output\url_rewriter;
 use dml_exception;
 use moodle_url;
+use Throwable;
 
 /**
  * Snazzy URL rewriter
@@ -67,9 +68,14 @@ final class rewriter implements url_rewriter {
      * @return moodle_url
      */
     public static function url_rewrite(moodle_url $url): moodle_url {
-        $mapper = self::get_mapper();
+        try {
+            $mapper = self::get_mapper();
 
-        return $mapper->dispatch($url);
+            return $mapper->dispatch($url);
+        } catch (Throwable $e) {
+            debugging($e->getMessage(), backtrace: $e->getTrace());
+            return $url;
+        }
     }
 
     /**
