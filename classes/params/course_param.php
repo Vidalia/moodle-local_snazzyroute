@@ -55,7 +55,11 @@ class course_param extends url_param {
     public function courseid_to_param(int|string $courseid): string {
         global $DB, $CFG;
 
-        $cache = $this->get_cache();
+        if ($courseid == 0) {
+            return "0";
+        }
+
+        $cache = self::get_cache();
 
         if ($slug = $cache->get("id$courseid")) {
             return $slug;
@@ -69,7 +73,6 @@ class course_param extends url_param {
             replacement: [ '-', '', '-' ],
             subject: $slug
         ));
-        $slug = "$slug-$courseidurl";
 
         $cache->set("id$courseid", $slug);
         return $slug;

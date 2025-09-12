@@ -88,7 +88,7 @@ class route_dispatcher {
      */
     protected function configure_routes(RouteCollector $r): void {
 
-        $discovered = route_handler::discover_routes();
+        $discovered = route_definition::discover_routes();
 
         foreach ($discovered as $handlerclass => [ $moodleurl, $snazzyurl ]) {
             $r->addRoute('ANY', $moodleurl, $handlerclass);

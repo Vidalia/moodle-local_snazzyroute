@@ -20,7 +20,7 @@ namespace local_snazzyroute\middleware;
 
 use core\exception\required_capability_exception;
 use dml_exception;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\route_definition;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;

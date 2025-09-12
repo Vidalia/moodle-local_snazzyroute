@@ -16,18 +16,20 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\reports;
+namespace local_snazzyroute\routes\course;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Route handler for course and site reports.
+ * A basic route handler
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -35,20 +37,23 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/report/{report}/index.php',
+    moodleurl: '/course/edit.php',
     snazzyurls: [
-        '/-/reports/{report}',
-        '/{course:course}/-/reports/{report}',
+        '/{sqid:sqid}/{course:course}/-/settings',
+        '/-/create_course',
     ]
 )]
-class reports_route_handler extends route_handler {
+class edit_route_definition extends route_definition {
 
     /**
      * Constructor.
      *
+     * @param sqid_param $sqid
      * @param course_param $courseparam
      */
     public function __construct(
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
         /** @var course_param $courseparam */
         private readonly course_param $courseparam,
     ) {
@@ -65,19 +70,16 @@ class reports_route_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        if ($courseid = $url->get_param('id')) {
-            $course = $this->courseparam->courseid_to_param($courseid);
+        // If we have an ID, we're editing an existing course.
+        if ($url->param('id') !== null) {
+            $courseid = (int) $url->param('id');
+            $courseparam = $this->courseparam->courseid_to_param($courseid);
+            $sqid = $this->sqid->ids_to_param($courseid);
 
-            return new moodle_url(
-                "/course/$course/reports/" . $vars['report'],
-                $this->get_params($url, [ 'id' ])
-            );
+            return new moodle_url("/$sqid/$courseparam/-/settings", $this->get_params($url, 'id'));
         }
 
-        return new moodle_url(
-            "/reports/{$vars['report']}",
-            $this->get_params($url)
-        );
+        return new moodle_url("/-/create_course", $this->get_params($url, 'id'));
     }
 
     /**
@@ -90,17 +92,16 @@ class reports_route_handler extends route_handler {
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
 
-        $course = $request->getAttribute('course', false);
-        $report = $request->getAttribute('report');
+        $params = $request->getQueryParams();
 
-        $params = [];
-        if ($course) {
-            $params['id'] = $this->courseparam->param_to_courseid($course);
+        if ($request->getAttribute('sqid', false)) {
+            [ $courseid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
+            $params['id'] = $courseid;
         }
 
         return new moodle_url(
-            "/report/$report/index.php",
-            array_merge($params, $request->getQueryParams())
+            '/course/edit.php',
+            $params
         );
     }
 

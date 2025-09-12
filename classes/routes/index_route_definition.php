@@ -16,21 +16,19 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\mod;
+namespace local_snazzyroute\routes;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
-use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\params\module_param;
-use local_snazzyroute\params\section_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for course backups
+ * Route handler for the site index
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -38,26 +36,13 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/mod/{module}/view.php',
+    moodleurl: '/[index.php]',
     snazzyurls: [
-        "/{course:course}/{section:section}/{module}",
+        '/-/{home:(?:home)}',
+        '/[index.php]',
     ]
 )]
-class core_modules_route_handler extends route_handler {
-
-    /**
-     * Constructor.
-     *
-     * @param section_param $sectionparam
-     * @param module_param $moduleparam
-     */
-    public function __construct(
-        /** @var section_param $sectionparam */
-        private readonly section_param $sectionparam,
-        /** @var module_param $moduleparam */
-        private readonly module_param $moduleparam,
-    ) {
-    }
+class index_route_definition extends route_definition {
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -69,15 +54,12 @@ class core_modules_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-        $cmid = (int) $url->param('id');
-        $module = $this->moduleparam->module_to_param($vars['module'], $cmid);
-        [ , $sectionid ] = $this->moduleparam->cmid_to_courseid_sectionid($cmid);
-        [ $course, $section ] = $this->sectionparam->sectionid_to_params($sectionid);
 
-        return new moodle_url(
-            "/$course/$section/$module",
-            $this->get_params($url, [ 'id' ])
-        );
+        if (array_key_exists('redirect', $url->params()) && $url->param('redirect') == '0') {
+            return new moodle_url('/-/home', $url->remove_params('redirect'));
+        }
+
+        return new moodle_url('/', $url->params());
     }
 
     /**
@@ -85,15 +67,27 @@ class core_modules_route_handler extends route_handler {
      *
      * @param ServerRequestInterface $request
      * @return moodle_url
-     * @throws dml_exception
-     * @throws moodle_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        [ $module, $instanceid ] = $this->moduleparam->param_to_module($request->getAttribute('module'));
 
-        return new moodle_url(
-            "/mod/$module/view.php",
-            array_merge($request->getQueryParams(), [ 'id' => $instanceid ])
-        );
+        if ($request->getAttribute('home', false)) {
+            return new moodle_url(
+                '/index.php',
+                array_merge(
+                    [ 'redirect' => 0 ],
+                    $request->getQueryParams()
+                )
+            );
+        }
+
+        $homepage = get_home_page();
+        return match ($homepage) {
+            HOMEPAGE_MY => new moodle_url('/my/index.php', $request->getQueryParams()),
+            HOMEPAGE_SITE => new moodle_url('/index.php', $request->getQueryParams()),
+            HOMEPAGE_MYCOURSES => new moodle_url('/my/courses.php', $request->getQueryParams()),
+            default => throw new HttpNotFoundException($request, 'Unknown homepage'),
+        };
+
     }
+
 }

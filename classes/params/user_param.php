@@ -28,8 +28,8 @@ namespace local_snazzyroute\params;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[snazzy_placeholder(name: 'user', value: '(?:me|[a-f0-9]+)')]
-class user_param extends url_param {
+#[snazzy_placeholder(name: 'user', value: '(?:me|[^/-]+)')]
+class user_param extends sqid_param {
 
     /**
      * Userid to URL param
@@ -44,7 +44,7 @@ class user_param extends url_param {
             return 'me';
         }
 
-        return $userid;
+        return $this->ids_to_param($userid);
     }
 
     /**
@@ -60,6 +60,6 @@ class user_param extends url_param {
             return (int) $USER->id;
         }
 
-        return (int) $userparam;
+        return $this->param_to_ids($userparam)[0];
     }
 }

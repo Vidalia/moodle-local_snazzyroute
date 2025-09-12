@@ -22,7 +22,9 @@ use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\section_param;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -35,24 +37,27 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/course/view.php',
-    snazzyurls: '/{course:course}'
+    moodleurl: '/course/section.php',
+    snazzyurls: '/{sqid:sqid}/{course:course}/{section:section}'
 )]
-class view_route_handler extends route_handler {
+class section_route_definition extends route_definition {
 
     /**
      * Constructor
      *
-     * @param course_param $courseparam
+     * @param sqid_param $sqid
+     * @param section_param $sectionparam
      */
     public function __construct(
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
+        /** @var section_param $sectionparam */
+        private readonly section_param $sectionparam,
     ) {
     }
 
     /**
-     * Converta moodle_url to a snazzy route
+     * Convert a moodle_url to a snazzy route
      *
      * @param moodle_url $url
      * @param array $vars
@@ -61,10 +66,17 @@ class view_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-        return new moodle_url(
-            "/" . $this->courseparam->courseid_to_param((int) $url->param('id')),
-            $this->get_params($url, [ 'id' ])
-        );
+
+        if ($url->param('id') === null) {
+            return $url;
+        }
+
+        $sectionid = (int) $url->param('id');
+        $sqid = $this->sqid->ids_to_param($sectionid);
+
+        [ $course, $section ] = $this->sectionparam->sectionid_to_params($sectionid);
+
+        return new moodle_url("/$sqid/$course/$section", $this->get_params($url, 'id'));
     }
 
     /**
@@ -76,11 +88,12 @@ class view_route_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $id = $this->courseparam->param_to_courseid($request->getAttribute('course'));
+
+        [ $sectionid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
 
         return new moodle_url(
-            '/course/view.php',
-            [ 'id' => $id ]
+            '/course/section.php',
+            [ 'id' => $sectionid ]
         );
     }
 

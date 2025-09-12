@@ -16,18 +16,21 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\grade;
+namespace local_snazzyroute\routes\users;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\params\user_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for course reports index.
+ * A basic route handler
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -35,19 +38,25 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/grade/report/{report}[/index.php]',
-    snazzyurls: '/{course:course}/-/grade/{report}'
+    moodleurl: '/user/editadvanced.php',
+    snazzyurls: [
+        '/-/profile/edit',
+        '/-/users/{user:user}/edit',
+    ]
 )]
-class grade_report_handler extends route_handler {
+class user_edit_route_definition extends route_definition {
 
     /**
      * Constructor.
      *
-     * @param course_param $courseparam
+     * @param sqid_param $sqid
+     * @param user_param $userparam
      */
     public function __construct(
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam,
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
+        /** @var user_param $userparam */
+        private readonly user_param $userparam
     ) {
     }
 
@@ -61,14 +70,24 @@ class grade_report_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
+        global $USER;
 
-        $course = ($id = $url->get_param('id')) !== null
-            ? $this->courseparam->courseid_to_param($id)
-            : '-';
+        $params = $this->get_params($url, 'id');
+        if ($url->get_param('course') == 1) {
+            unset($params['course']);
+        }
 
+        if ($url->get_param('id') == $USER->id) {
+            return new moodle_url(
+                "/-/profile/edit",
+                $params
+            );
+        }
+
+        $userparam = $this->userparam->userid_to_param((int) $url->get_param('id'));
         return new moodle_url(
-            "/$course/-/grade/{$vars['report']}",
-            $this->get_params($url, [ 'id' ])
+            "/-/users/$userparam/edit",
+            $params
         );
     }
 
@@ -81,17 +100,25 @@ class grade_report_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course', '-');
-        $report = $request->getAttribute('report', '-');
+        global $USER;
 
-        $params = [];
-        if ($course !== '-') {
-            $params['id'] = $this->courseparam->param_to_courseid($course);
+        $routehasuser = $request->getAttribute('user', false) !== false;
+
+        $params = $request->getQueryParams();
+        if (!array_key_exists('course', $params)) {
+            $params['course'] = 1;
+        }
+
+        if ($routehasuser) {
+            $userid = $this->userparam->param_to_userid($request->getAttribute('user'));
+            $params['id'] = $userid;
+        } else {
+            $params['id'] = $USER->id;
         }
 
         return new moodle_url(
-            "/grade/report/$report/index.php",
-            array_merge($params, $request->getQueryParams())
+            "/user/editadvanced.php",
+            $params
         );
     }
 

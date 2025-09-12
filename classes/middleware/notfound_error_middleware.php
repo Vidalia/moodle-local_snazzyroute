@@ -20,7 +20,7 @@ namespace local_snazzyroute\middleware;
 
 use dml_exception;
 use GuzzleHttp\Psr7\Response;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\route_definition;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;

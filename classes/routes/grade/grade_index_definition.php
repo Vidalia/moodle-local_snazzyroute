@@ -16,19 +16,20 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\my;
+namespace local_snazzyroute\routes\grade;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
-use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for the site index
+ * Route handler for course reports index.
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -36,10 +37,27 @@ use Slim\Exception\HttpNotFoundException;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/my[/[index.php]]',
-    snazzyurls: '/-/dashboard'
+    moodleurl: '/grade/report/index.php',
+    snazzyurls: [
+        '/{sqid:sqid}/{course:course}/-/grade',
+        '/-/profile/grade',
+    ]
 )]
-class dashboard_route_handler extends route_handler {
+class grade_index_definition extends route_definition {
+
+    /**
+     * Constructor.
+     *
+     * @param sqid_param $sqid
+     * @param course_param $courseparam
+     */
+    public function __construct(
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
+        /** @var course_param $courseparam */
+        private readonly course_param $courseparam,
+    ) {
+    }
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -52,12 +70,21 @@ class dashboard_route_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $homepage = get_home_page();
-        if ($homepage === HOMEPAGE_MY) {
-            return new moodle_url('/', $url->params());
+        if ($url->get_param('id') !== null) {
+            $courseid = (int) $url->param('id');
+            $courseparam = $this->courseparam->courseid_to_param($courseid);
+            $sqid = $this->sqid->ids_to_param($courseid);
+
+            return new moodle_url(
+                "/$sqid/$courseparam/-/grade",
+                $this->get_params($url, 'id')
+            );
         }
 
-        return new moodle_url('/-/dashboard', $url->params());
+        return new moodle_url(
+            "/-/profile/grade",
+            $this->get_params($url)
+        );
     }
 
     /**
@@ -66,9 +93,18 @@ class dashboard_route_handler extends route_handler {
      * @param ServerRequestInterface $request
      * @return moodle_url
      * @throws moodle_exception
+     * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        return new moodle_url('/my/index.php', $request->getQueryParams());
+
+        $params = $request->getQueryParams();
+
+        if (($sqid = $request->getAttribute('sqid', false)) !== false) {
+            [ $courseid ] = $this->sqid->param_to_ids($sqid);
+            $params['id'] = $courseid;
+        }
+
+        return new moodle_url("/grade/report/index.php", $params);
     }
 
 }

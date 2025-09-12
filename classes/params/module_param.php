@@ -20,6 +20,7 @@ namespace local_snazzyroute\params;
 
 use cache;
 use dml_exception;
+use Override;
 
 /**
  * For completeness, to prevent user information being leaked out of URL's, just use the user's ID.
@@ -67,10 +68,10 @@ class module_param extends url_param {
         );
         $name = shorten_text($name, 40, true, '');
 
-        $cache->set("slug$module$instanceid", "$name-$cmid");
+        $cache->set("slug$module$instanceid", "$name");
         $cache->set("mod$cmid", $module);
 
-        return "$name-$cmid";
+        return "$name";
     }
 
     /**
@@ -81,7 +82,7 @@ class module_param extends url_param {
      * @throws dml_exception
      */
     public function param_to_module(string $moduleparam): array {
-        $cache = cache::make('core', 'routes', [ self::class ]);
+        $cache = self::get_cache();
 
         $cmid = (int) substr($moduleparam, strrpos($moduleparam, '-') + 1);
 
@@ -99,25 +100,61 @@ class module_param extends url_param {
     }
 
     /**
-     * Given a CMID, return the ID of the course and section the module is in.
+     * Given a CMID, return the ID of the module plugin, course and section the module is in.
      *
      * @param int|string $cmid
-     * @return array{int, int}
+     * @return array{int, int, int}
      * @throws dml_exception
      */
-    public function cmid_to_courseid_sectionid(int|string $cmid): array {
-        $cache = cache::make('core', 'routes', [ self::class ]);
+    public function cmid_to_moduleid_courseid_sectionid(int|string $cmid): array {
+        $cache = self::get_cache();
 
         if ($parts = $cache->get("path$cmid")) {
             return $parts;
         }
 
         global $DB;
-        $record = $DB->get_record('course_modules', [ 'id' => $cmid ], 'id,course,section');
+        $record = $DB->get_record('course_modules', [ 'id' => $cmid ], 'id,course,module,section');
 
-        $parts = [ $record->course, $record->section ];
+        $parts = [ (int) $record->module, (int) $record->course, (int) $record->section ];
         $cache->set("path$cmid", $parts);
 
         return $parts;
+    }
+
+    /**
+     * Convert a module ID to it's string name
+     *
+     * @param int $moduleid
+     * @return string
+     * @throws dml_exception
+     */
+    public function moduleid_to_modname(int $moduleid): string {
+        global $DB;
+
+        $cache = self::get_cache();
+
+        if ($name = $cache->get("modname$moduleid")) {
+            return $name;
+        }
+
+        $name = $DB->get_field('modules', 'name', [ 'id' => $moduleid ]);
+
+        $cache->set("modname$moduleid", $name);
+        return $name;
+    }
+
+    /**
+     * Prewarm the cache by fetching a list of all module names.
+     *
+     * @return void
+     * @throws dml_exception
+     */
+    #[Override]
+    public static function prewarm_cache(\moodle_database $database): void {
+        $cache = self::get_cache();
+        foreach ($database->get_records('modules', fields: 'id,name') as $module) {
+            $cache->set("modname$module->id", $module->name);
+        }
     }
 }

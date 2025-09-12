@@ -57,7 +57,7 @@ class section_param extends url_param {
     public function sectionid_to_params(int|string $sectionid): array {
         global $DB;
 
-        $cache = $this->get_cache();
+        $cache = self::get_cache();
 
         if ($slugs = $cache->get("slugs$sectionid")) {
             return $slugs;
@@ -68,14 +68,13 @@ class section_param extends url_param {
         $course = $DB->get_record('course', [ 'id' => $section->course ]);
         $sectionname = get_section_name($course, $section);
 
-        $nameslug = strtolower(preg_replace(
+        $slug = strtolower(preg_replace(
             pattern: [ '/\s+/', '/[^A-Za-z0-9-]+/', '/-+/' ],
             replacement: [ '-', '', '-' ],
             subject: $sectionname
         ));
 
         $sectionidurl = base_convert("$section->id", 10, 36);
-        $slug = "$nameslug-$sectionidurl";
         $courseslug = $this->courseparam->courseid_to_param((int) $course->id);
 
         $slugs = [ $courseslug, $slug ];

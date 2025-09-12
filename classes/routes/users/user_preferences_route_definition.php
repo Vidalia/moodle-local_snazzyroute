@@ -16,16 +16,18 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\course;
+namespace local_snazzyroute\routes\users;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\params\section_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\params\user_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
  * A basic route handler
@@ -36,19 +38,22 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/course/section.php',
-    snazzyurls: '/{course:course}/{section:section}'
+    moodleurl: '/user/preferences.php',
+    snazzyurls: [
+        '/-/profile/preferences',
+        '/-/users/{user:user}/preferences',
+    ]
 )]
-class section_route_handler extends route_handler {
+class user_preferences_route_definition extends route_definition {
 
     /**
-     * Constructor
+     * Constructor.
      *
-     * @param section_param $sectionparam
+     * @param user_param $userparam
      */
     public function __construct(
-        /** @var section_param $sectionparam */
-        private readonly section_param $sectionparam,
+        /** @var user_param $userparam */
+        private readonly user_param $userparam
     ) {
     }
 
@@ -62,16 +67,20 @@ class section_route_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
+        global $USER;
 
-        if ($url->param('id') === null) {
-            return $url;
+        $useridparam = $url->get_param('userid');
+        if ($useridparam === null || $useridparam == $USER->id) {
+            return new moodle_url(
+                "/-/profile/preferences",
+                $this->get_params($url, 'userid')
+            );
         }
 
-        [ $course, $section ] = $this->sectionparam->sectionid_to_params((int) $url->param('id'));
-
+        $userparam = $this->userparam->userid_to_param((int) $useridparam);
         return new moodle_url(
-            "/$course"
-            . "/$section"
+            "/-/users/$userparam/preferences",
+            $this->get_params($url, 'userid')
         );
     }
 
@@ -84,14 +93,22 @@ class section_route_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course');
-        $section = $request->getAttribute('section');
+        global $USER;
 
-        $sectionid = $this->sectionparam->params_to_sectionid($course, $section);
+        $routehasuser = $request->getAttribute('user', false) !== false;
+
+        $params = $request->getQueryParams();
+
+        if ($routehasuser) {
+            $userid = $this->userparam->param_to_userid($request->getAttribute('user'));
+            $params['userid'] = $userid;
+        } else {
+            $params['userid'] = $USER->id;
+        }
 
         return new moodle_url(
-            '/course/section.php',
-            [ 'id' => $sectionid ]
+            "/user/preferences.php",
+            $params
         );
     }
 

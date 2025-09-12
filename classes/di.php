@@ -18,8 +18,10 @@ declare(strict_types=1);
 
 namespace local_snazzyroute;
 
+use core\exception\coding_exception;
 use core\hook\di_configuration;
 use core\router\route_loader_interface;
+use RuntimeException;
 use Sqids\Sqids;
 use Sqids\SqidsInterface;
 use function DI\get;
@@ -50,9 +52,45 @@ final class di {
             definition: get(snazzy_route_loader::class)
         );
 
+        if (empty($CFG->local_snazzyroute_id_alphabet)) {
+            $CFG->local_snazzyroute_id_alphabet = 'RBXpuHSA0JTmxOfdb8yZgPIQrc6zG1LDowNUhaistl7F9nvK2j3eE4qWkM5YVC';
+        }
+        if (str_contains($CFG->local_snazzyroute_id_alphabet, '-')) {
+            throw new coding_exception('Sqids alphabet must not include the \'-\' hyphen character');
+        }
+
         $hook->add_definition(
             id: SqidsInterface::class,
-            definition: get(Sqids::class)
+            definition: function() use ($CFG) {
+                try {
+                    return new Sqids($CFG->local_snazzyroute_id_alphabet, 4, []);
+                } catch (RuntimeException) {
+                    return new class implements SqidsInterface {
+
+                        /**
+                         * Simple, dumb encoding
+                         *
+                         * @param int[] $numbers
+                         * @return string
+                         */
+                        public function encode(array $numbers): string {
+                            $id = implode(',', $numbers);
+                            return rtrim(strtr(base64_encode($id), '+/', '-_'), '=');
+                        }
+
+                        /**
+                         * Dumb, simple decoding
+                         *
+                         * @param string $id
+                         * @return int[]
+                         */
+                        public function decode(string $id): array {
+                            $ids = base64_decode(str_pad(strtr($id, '-_', '+/'), strlen($id) % 4, '=', STR_PAD_RIGHT));
+                            return array_map(intval(...), explode(',', $ids));
+                        }
+                    };
+                }
+            }
         );
 
     }

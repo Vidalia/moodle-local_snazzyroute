@@ -35,11 +35,11 @@ class handler {
     /**
      * Constructor
      *
-     * @param route_handler $routehandler
+     * @param route_definition $routehandler
      */
     public function __construct(
-        /** @var route_handler $routehandler */
-        private readonly route_handler $routehandler
+        /** @var route_definition $routehandler */
+        private readonly route_definition $routehandler
     ) {
     }
 
@@ -63,6 +63,10 @@ class handler {
 
         if (!defined('ABORT_AFTER_CONFIG')) {
             define('ABORT_AFTER_CONFIG', true);
+        }
+
+        if (!defined('IN_SNAZZY_HANDLER')) {
+            define('IN_SNAZZY_HANDLER', true);
         }
 
         ob_start();

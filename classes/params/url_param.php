@@ -73,8 +73,8 @@ abstract class url_param {
      *
      * @return cache
      */
-    final public function get_cache(): cache {
-        return cache::make('core', 'routes', [ $this::class ]);
+    final protected static function get_cache(): cache {
+        return cache::make('core', 'routes', [ get_called_class() ]);
     }
 
     /**

@@ -16,19 +16,19 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\grade;
+namespace local_snazzyroute\routes\my;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
-use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpNotFoundException;
 
 /**
- * Route handler for course reports index.
+ * Route handler for the site index
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -36,21 +36,10 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/grade/report/index.php',
-    snazzyurls: '/{course:course}/-/grade'
+    moodleurl: '/my/courses.php',
+    snazzyurls: '/-/courses'
 )]
-class grade_index_handler extends route_handler {
-
-    /**
-     * Constructor.
-     *
-     * @param course_param $courseparam
-     */
-    public function __construct(
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam,
-    ) {
-    }
+class mycourses_route_definition extends route_definition {
 
     /**
      * Convert a moodle_url to a snazzy route
@@ -62,15 +51,7 @@ class grade_index_handler extends route_handler {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-
-        $course = ($id = $url->get_param('id')) !== null
-            ? $this->courseparam->courseid_to_param($id)
-            : '-';
-
-        return new moodle_url(
-            "/$course/-/grade",
-            $this->get_params($url, [ 'id' ])
-        );
+        return new moodle_url('/-/courses', $url->params());
     }
 
     /**
@@ -79,20 +60,9 @@ class grade_index_handler extends route_handler {
      * @param ServerRequestInterface $request
      * @return moodle_url
      * @throws moodle_exception
-     * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course', false);
-
-        $params = [];
-        if ($course !== '-' && $course !== false) {
-            $params['id'] = $this->courseparam->param_to_courseid($course);
-        }
-
-        return new moodle_url(
-            "/grade/report/index.php",
-            array_merge($params, $request->getQueryParams())
-        );
+        return new moodle_url('/my/courses.php', $request->getQueryParams());
     }
 
 }

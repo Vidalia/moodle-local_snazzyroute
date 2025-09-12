@@ -16,19 +16,22 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\course;
+namespace local_snazzyroute\routes\mod;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\module_param;
+use local_snazzyroute\params\section_param;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * A basic route handler
+ * Route handler for course backups
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
@@ -36,19 +39,27 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/course/edit.php',
-    snazzyurls: '/{course:course}/-/settings'
+    moodleurl: '/mod/{module}/view.php',
+    snazzyurls: [
+        "/{sqid:sqid}/{course:course}/{section:section}/{module}",
+    ]
 )]
-class edit_route_handler extends route_handler {
+class core_modules_route_definition extends route_definition {
 
     /**
      * Constructor.
      *
-     * @param course_param $courseparam
+     * @param sqid_param $sqid
+     * @param section_param $sectionparam
+     * @param module_param $moduleparam
      */
     public function __construct(
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam,
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
+        /** @var section_param $sectionparam */
+        private readonly section_param $sectionparam,
+        /** @var module_param $moduleparam */
+        private readonly module_param $moduleparam,
     ) {
     }
 
@@ -63,15 +74,20 @@ class edit_route_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        if ($url->param('id') !== null) {
-            $courseparam = $this->courseparam->courseid_to_param($url->param('id'));
-        } else {
-            $courseparam = '-';
+        $cmid = (int) $url->param('id');
+
+        if ($cmid == 0) {
+            return $url;
         }
 
+        $moduleparam = $this->moduleparam->module_to_param($vars['module'], $cmid);
+        [ $moduleid, , $sectionid ] = $this->moduleparam->cmid_to_moduleid_courseid_sectionid($cmid);
+        [ $courseparam, $sectionparam ] = $this->sectionparam->sectionid_to_params($sectionid);
+
+        $sqid = $this->sqid->ids_to_param($moduleid, $cmid);
         return new moodle_url(
-            "/$courseparam/-/settings",
-            $this->get_params($url, [ 'id' ])
+            "/$sqid/$courseparam/$sectionparam/$moduleparam",
+            $this->get_params($url, 'id')
         );
     }
 
@@ -80,22 +96,19 @@ class edit_route_handler extends route_handler {
      *
      * @param ServerRequestInterface $request
      * @return moodle_url
-     * @throws moodle_exception
      * @throws dml_exception
+     * @throws moodle_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
 
-        $course = $request->getAttribute('course', false);
-
-        $params = [];
-        if ($course && $course !== '-') {
-            $params['id'] = $this->courseparam->param_to_courseid($course);
-        }
+        $params = $request->getQueryParams();
+        [ $moduleid, $cmid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
+        $modname = $this->moduleparam->moduleid_to_modname($moduleid);
+        $params['id'] = $cmid;
 
         return new moodle_url(
-            '/course/edit.php',
+            "/mod/$modname/view.php",
             $params
         );
     }
-
 }

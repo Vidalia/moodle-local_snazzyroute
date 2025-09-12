@@ -16,13 +16,14 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\routes\reports;
+namespace local_snazzyroute\routes\grade;
 
 use core\exception\moodle_exception;
 use dml_exception;
 use local_snazzyroute\handler\snazzy_route;
 use local_snazzyroute\params\course_param;
-use local_snazzyroute\route_handler;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\route_definition;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -35,17 +36,23 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[snazzy_route(
-    moodleurl: '/report/view.php',
-    snazzyurls: '/{course:course}/-/reports'
+    moodleurl: '/grade/report/{report}[/index.php]',
+    snazzyurls: [
+        '/{sqid:sqid}/{course:course}/-/grade/{report}',
+        '/-/profile/grade/{report}',
+    ]
 )]
-class reports_index_handler extends route_handler {
+class grade_report_definition extends route_definition {
 
     /**
      * Constructor.
      *
+     * @param sqid_param $sqid
      * @param course_param $courseparam
      */
     public function __construct(
+        /** @var sqid_param $sqid */
+        private readonly sqid_param $sqid,
         /** @var course_param $courseparam */
         private readonly course_param $courseparam,
     ) {
@@ -62,13 +69,20 @@ class reports_index_handler extends route_handler {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $course = ($id = $url->get_param('courseid')) !== null
-            ? $this->courseparam->courseid_to_param($id)
-            : '-';
+        if ($url->get_param('id') !== null) {
+            $courseid = (int) $url->param('id');
+            $courseparam = $this->courseparam->courseid_to_param($courseid);
+            $sqid = $this->sqid->ids_to_param($courseid);
+
+            return new moodle_url(
+                "/$sqid/$courseparam/-/grade/{$vars['report']}",
+                $this->get_params($url, 'id')
+            );
+        }
 
         return new moodle_url(
-            "/$course/-/reports",
-            $this->get_params($url, [ 'courseid' ])
+            "/-/profile/grade/{$vars['report']}",
+            $this->get_params($url)
         );
     }
 
@@ -81,16 +95,18 @@ class reports_index_handler extends route_handler {
      * @throws dml_exception
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
-        $course = $request->getAttribute('course', false);
 
-        $params = [];
-        if ($course !== '-' && $course !== false) {
-            $params['courseid'] = $this->courseparam->param_to_courseid($course);
+        $params = $request->getQueryParams();
+        $report = $request->getAttribute('report');
+
+        if (($sqid = $request->getAttribute('sqid', false)) !== false) {
+            [ $courseid ] = $this->sqid->param_to_ids($sqid);
+            $params['id'] = $courseid;
         }
 
         return new moodle_url(
-            "/report/view.php",
-            array_merge($params, $request->getQueryParams())
+            "/grade/report/$report/index.php",
+            $params
         );
     }
 

@@ -79,7 +79,7 @@ final class route_loader extends base_route_loader implements route_loader_inter
         $cache = cache::make('core', 'routes');
 
         if (!($routes = $cache->get('app_routes'))) {
-            $routes = route_handler::discover_routes();
+            $routes = route_definition::discover_routes();
             $cache->set('app_routes', $routes);
         }
 

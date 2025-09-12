@@ -28,14 +28,14 @@ use ReflectionClass;
 use ReflectionException;
 
 /**
- * A basic route handler
+ * A basic route definition
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-abstract class route_handler {
+abstract class route_definition {
 
     /**
      * Convert moodle_url to a snazzy route
@@ -61,7 +61,7 @@ abstract class route_handler {
      * @param string[] $ignoreparams List of params to ignore
      * @return array
      */
-    protected function get_params(moodle_url $url, array $ignoreparams = []): array {
+    protected function get_params(moodle_url $url, string ...$ignoreparams): array {
         return array_diff_key($url->params(), array_flip($ignoreparams));
     }
 
