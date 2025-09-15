@@ -20,7 +20,7 @@ namespace local_snazzyroute\routes\grade;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\sqid_param;

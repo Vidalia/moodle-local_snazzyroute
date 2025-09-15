@@ -20,7 +20,8 @@ namespace local_snazzyroute\routes\course;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\fragment\course_fragment;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\sqid_param;
@@ -39,7 +40,7 @@ use Psr\Http\Message\ServerRequestInterface;
 #[snazzy_route(
     moodleurl: '/course/edit.php',
     snazzyurls: [
-        '/{sqid:sqid}/{course:course}/-/settings',
+        '/[[course_fragment]]/-/settings',
         '/-/create_course',
     ]
 )]
@@ -48,14 +49,11 @@ class edit_route_definition extends route_definition {
     /**
      * Constructor.
      *
-     * @param sqid_param $sqid
-     * @param course_param $courseparam
+     * @param course_fragment $coursefragment
      */
     public function __construct(
-        /** @var sqid_param $sqid */
-        private readonly sqid_param $sqid,
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam,
+        /** @var course_fragment $coursefragment */
+        private readonly course_fragment $coursefragment
     ) {
     }
 
@@ -73,10 +71,9 @@ class edit_route_definition extends route_definition {
         // If we have an ID, we're editing an existing course.
         if ($url->param('id') !== null) {
             $courseid = (int) $url->param('id');
-            $courseparam = $this->courseparam->courseid_to_param($courseid);
-            $sqid = $this->sqid->ids_to_param($courseid);
+            $fragment = $this->coursefragment->get_fragment($courseid);
 
-            return new moodle_url("/$sqid/$courseparam/-/settings", $this->get_params($url, 'id'));
+            return new moodle_url("/$fragment/-/settings", $this->get_params($url, 'id'));
         }
 
         return new moodle_url("/-/create_course", $this->get_params($url, 'id'));
@@ -94,8 +91,8 @@ class edit_route_definition extends route_definition {
 
         $params = $request->getQueryParams();
 
-        if ($request->getAttribute('sqid', false)) {
-            [ $courseid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
+        if (!str_starts_with($request->getUri()->getPath(), '/-/')) {
+            [ $courseid ] = $this->coursefragment->get_ids($request);
             $params['id'] = $courseid;
         }
 

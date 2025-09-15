@@ -30,6 +30,7 @@ use Override;
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[snazzy_placeholder(name: 'module', value: '[^-][A-Za-z0-9_-]*')]
 class module_param extends url_param {
 
     /**
@@ -62,11 +63,12 @@ class module_param extends url_param {
         );
 
         $name = preg_replace(
-            [ '/\s+/', '/[^A-Za-z0-9-]+/' ],
-            [ '-', '' ],
+            [ '/\s+/', '/[^A-Za-z0-9-]+/', '/-+/' ],
+            [ '-', '', '-' ],
             $name ?: ""
         );
         $name = shorten_text($name, 40, true, '');
+        $name = strtolower($name);
 
         $cache->set("slug$module$instanceid", "$name");
         $cache->set("mod$cmid", $module);

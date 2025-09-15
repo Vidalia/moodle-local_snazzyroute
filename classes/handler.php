@@ -52,11 +52,14 @@ class handler {
      * @throws dml_exception
      */
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+        // We need to make sure all the globals are predeclared before we include the actual page.
         // phpcs:ignore moodle.NamingConventions.ValidVariableName.VariableNameLowerCase
         global $CFG, $DB, $PAGE, $USER, $SESSION, $OUTPUT, $COURSE, $ME, $FULLME, $SITE, $SCRIPT, $FULLSCRIPT;
 
         $original = $this->routehandler->to_moodleurl($request);
 
+        // Copy the request params into the GET superglobal as that's where Moodle pages expect
+        // query parameters to live.
         foreach ($original->params() as $key => $value) {
             $_GET[$key] = $value;
         }

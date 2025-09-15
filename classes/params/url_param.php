@@ -19,13 +19,10 @@ declare(strict_types=1);
 namespace local_snazzyroute\params;
 
 use cache;
-use context_system;
 use core\attribute_helper;
-use core\context;
 use core_component;
-use dml_exception;
 use local_snazzyroute\discovery_helper;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\fragment\snazzy_fragment;
 use moodle_database;
 use ReflectionClass;
 
@@ -80,7 +77,7 @@ abstract class url_param {
     /**
      * Search for all instances of the snazzy_placeholder attribute
      *
-     * @return array{string: string}
+     * @return snazzy_placeholder[]
      */
     final public static function discover_placeholders(): array {
 
@@ -98,7 +95,7 @@ abstract class url_param {
      * Given a plugin component, discover any {@see snazzy_placeholder} instances
      *
      * @param string $component
-     * @return array
+     * @return snazzy_fragment[]
      * @throws \ReflectionException
      */
     private static function discover_placeholders_in_component(string $component): array {
@@ -123,7 +120,7 @@ abstract class url_param {
                 continue;
             }
 
-            $placeholders[$attribute->name] = $attribute->value;
+            $placeholders[] = $attribute;
         }
 
         return $placeholders;

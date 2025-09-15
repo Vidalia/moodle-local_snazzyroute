@@ -16,37 +16,24 @@
 
 declare(strict_types=1);
 
-namespace local_snazzyroute\handler;
+namespace local_snazzyroute\fragment;
 
-use Attribute;
+use cache;
+use dml_exception;
+use local_snazzyroute\params\course_param;
+use local_snazzyroute\params\snazzy_placeholder;
+use local_snazzyroute\params\sqid_param;
+use local_snazzyroute\params\url_param;
+use moodle_url;
 
 /**
- * A basic route handler
+ * A URL fragment
  *
  * @package    local_snazzyroute
  * @copyright  2025 University of Essex
  * @author     John Maydew {@email jdmayd@essex.ac.uk}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[Attribute(Attribute::TARGET_CLASS)]
-class snazzy_route {
+abstract class url_fragment {
 
-    /**
-     * @var string[] Array of snazzy URL's mapped by this handler.
-     */
-    public readonly array $snazzyurls;
-
-    /**
-     * Constructor.
-     *
-     * @param string $moodleurl
-     * @param array|string $snazzyurls
-     */
-    public function __construct(
-        /** @var string $moodleurl The Moodle URL mapped by this handler */
-        public readonly string $moodleurl,
-        array|string $snazzyurls
-    ) {
-        $this->snazzyurls = is_array($snazzyurls) ? $snazzyurls : [ $snazzyurls ];
-    }
 }

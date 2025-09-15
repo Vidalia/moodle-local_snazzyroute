@@ -20,7 +20,8 @@ namespace local_snazzyroute\routes\course;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\fragment\section_fragment;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\section_param;
 use local_snazzyroute\params\sqid_param;
@@ -38,21 +39,18 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 #[snazzy_route(
     moodleurl: '/course/section.php',
-    snazzyurls: '/{sqid:sqid}/{course:course}/{section:section}'
+    snazzyurls: '/[[section_fragment]]'
 )]
 class section_route_definition extends route_definition {
 
     /**
      * Constructor
      *
-     * @param sqid_param $sqid
-     * @param section_param $sectionparam
+     * @param section_fragment $sectionfragment
      */
     public function __construct(
-        /** @var sqid_param $sqid */
-        private readonly sqid_param $sqid,
-        /** @var section_param $sectionparam */
-        private readonly section_param $sectionparam,
+        /** @var section_fragment $sectionfragment */
+        private readonly section_fragment $sectionfragment
     ) {
     }
 
@@ -72,11 +70,11 @@ class section_route_definition extends route_definition {
         }
 
         $sectionid = (int) $url->param('id');
-        $sqid = $this->sqid->ids_to_param($sectionid);
-
-        [ $course, $section ] = $this->sectionparam->sectionid_to_params($sectionid);
-
-        return new moodle_url("/$sqid/$course/$section", $this->get_params($url, 'id'));
+        $fragment = $this->sectionfragment->get_fragment($sectionid);
+        return new moodle_url(
+            "/$fragment",
+            $this->get_params($url, 'id')
+        );
     }
 
     /**
@@ -89,7 +87,7 @@ class section_route_definition extends route_definition {
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
 
-        [ $sectionid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
+        [ , $sectionid ] = $this->sectionfragment->get_ids($request);
 
         return new moodle_url(
             '/course/section.php',

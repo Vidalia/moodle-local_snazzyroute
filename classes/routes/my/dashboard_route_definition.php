@@ -20,7 +20,7 @@ namespace local_snazzyroute\routes\my;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\route_definition;
 use moodle_url;
@@ -51,12 +51,6 @@ class dashboard_route_definition extends route_definition {
      * @throws moodle_exception
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
-
-        $homepage = get_home_page();
-        if ($homepage === HOMEPAGE_MY) {
-            return new moodle_url('/', $url->params());
-        }
-
         return new moodle_url('/-/dashboard', $url->params());
     }
 

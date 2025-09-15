@@ -51,7 +51,7 @@ class section_param extends url_param {
      * Convert a sectionid to a course and section URL param
      *
      * @param int|string $sectionid
-     * @return array{string, string} Course param, section param.
+     * @return array{int, string, string} Course param, section param.
      * @throws dml_exception
      */
     public function sectionid_to_params(int|string $sectionid): array {
@@ -74,10 +74,9 @@ class section_param extends url_param {
             subject: $sectionname
         ));
 
-        $sectionidurl = base_convert("$section->id", 10, 36);
         $courseslug = $this->courseparam->courseid_to_param((int) $course->id);
 
-        $slugs = [ $courseslug, $slug ];
+        $slugs = [ (int) $section->course, $courseslug, $slug ];
 
         $cache->set("slugs$sectionid", $slugs);
 

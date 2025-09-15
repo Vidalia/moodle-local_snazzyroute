@@ -21,7 +21,7 @@ namespace local_snazzyroute;
 use cache;
 use core\attribute_helper;
 use core_component;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\routes\snazzy_route;
 use moodle_url;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionClass;

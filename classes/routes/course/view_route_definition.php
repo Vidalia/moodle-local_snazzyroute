@@ -20,7 +20,8 @@ namespace local_snazzyroute\routes\course;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\fragment\course_fragment;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\sqid_param;
 use local_snazzyroute\route_definition;
@@ -38,21 +39,18 @@ use Sqids\SqidsInterface;
  */
 #[snazzy_route(
     moodleurl: '/course/view.php',
-    snazzyurls: '/{sqid:sqid}/{course:course}'
+    snazzyurls: '/[[course_fragment]]'
 )]
 class view_route_definition extends route_definition {
 
     /**
      * Constructor
      *
-     * @param sqid_param $sqid
-     * @param course_param $courseparam
+     * @param course_fragment $coursefragment
      */
     public function __construct(
-        /** @var sqid_param $sqid */
-        private readonly sqid_param $sqid,
-        /** @var course_param $courseparam */
-        private readonly course_param $courseparam
+        /** @var course_fragment $coursefragment */
+        private readonly course_fragment $coursefragment
     ) {
     }
 
@@ -67,12 +65,11 @@ class view_route_definition extends route_definition {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $courseid = (int) $url->param('id');
-        $courseparam = $this->courseparam->courseid_to_param($courseid);
-        $sqid = $this->sqid->ids_to_param($courseid);
+        $courseid = (int) $url->get_param('id');
+        $fragment = $this->coursefragment->get_fragment($courseid);
 
         return new moodle_url(
-            "/$sqid/$courseparam",
+            "/$fragment",
             $this->get_params($url, 'id')
         );
     }
@@ -87,7 +84,7 @@ class view_route_definition extends route_definition {
      */
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
 
-        [ $courseid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
+        [ $courseid ] = $this->coursefragment->get_ids($request);
 
         return new moodle_url(
             '/course/view.php',

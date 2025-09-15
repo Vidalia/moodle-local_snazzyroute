@@ -20,7 +20,8 @@ namespace local_snazzyroute\routes\mod;
 
 use core\exception\moodle_exception;
 use dml_exception;
-use local_snazzyroute\handler\snazzy_route;
+use local_snazzyroute\fragment\module_fragment;
+use local_snazzyroute\routes\snazzy_route;
 use local_snazzyroute\params\context_param;
 use local_snazzyroute\params\course_param;
 use local_snazzyroute\params\module_param;
@@ -40,26 +41,21 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 #[snazzy_route(
     moodleurl: '/mod/{module}/view.php',
-    snazzyurls: [
-        "/{sqid:sqid}/{course:course}/{section:section}/{module}",
-    ]
+    snazzyurls: "/[[module_fragment]]"
 )]
-class core_modules_route_definition extends route_definition {
+class view_route_definition extends route_definition {
 
     /**
      * Constructor.
      *
-     * @param sqid_param $sqid
-     * @param section_param $sectionparam
+     * @param module_fragment $modulefragment
      * @param module_param $moduleparam
      */
     public function __construct(
-        /** @var sqid_param $sqid */
-        private readonly sqid_param $sqid,
-        /** @var section_param $sectionparam */
-        private readonly section_param $sectionparam,
+        /** @var module_fragment $modulefragment */
+        private readonly module_fragment $modulefragment,
         /** @var module_param $moduleparam */
-        private readonly module_param $moduleparam,
+        private readonly module_param $moduleparam
     ) {
     }
 
@@ -74,20 +70,14 @@ class core_modules_route_definition extends route_definition {
      */
     public function to_snazzyroute(moodle_url $url, array $vars = []): moodle_url {
 
-        $cmid = (int) $url->param('id');
-
-        if ($cmid == 0) {
+        $id = (int) $url->param('id');
+        if ($id == 0) {
             return $url;
         }
 
-        $moduleparam = $this->moduleparam->module_to_param($vars['module'], $cmid);
-        [ $moduleid, , $sectionid ] = $this->moduleparam->cmid_to_moduleid_courseid_sectionid($cmid);
-        [ $courseparam, $sectionparam ] = $this->sectionparam->sectionid_to_params($sectionid);
-
-        $sqid = $this->sqid->ids_to_param($moduleid, $cmid);
+        $fragment = $this->modulefragment->get_fragment($id);
         return new moodle_url(
-            "/$sqid/$courseparam/$sectionparam/$moduleparam",
-            $this->get_params($url, 'id')
+            "/$fragment", $this->get_params($url, 'id')
         );
     }
 
@@ -102,13 +92,12 @@ class core_modules_route_definition extends route_definition {
     public function to_moodleurl(ServerRequestInterface $request): moodle_url {
 
         $params = $request->getQueryParams();
-        [ $moduleid, $cmid ] = $this->sqid->param_to_ids($request->getAttribute('sqid'));
-        $modname = $this->moduleparam->moduleid_to_modname($moduleid);
-        $params['id'] = $cmid;
+        $this->modulefragment->get_ids($request);
+        [ , , $moduleid, $id ] = $this->modulefragment->get_ids($request);
 
-        return new moodle_url(
-            "/mod/$modname/view.php",
-            $params
-        );
+        $modname = $this->moduleparam->moduleid_to_modname($moduleid);
+
+        $params['id'] = $id;
+        return new moodle_url("/mod/$modname/view.php", $params);
     }
 }

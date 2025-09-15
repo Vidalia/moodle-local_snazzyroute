@@ -53,20 +53,21 @@ class route_dispatcher {
 
         if (isset($CFG->local_snazzyroute_disable_routecache)) {
             $this->dispatcher = simpleDispatcher($this->configure_routes(...));
-        } else {
-            $cachefile = $this->get_cache_file();
-            $lockfactory = lock_config::get_lock_factory('local_snazzyroute');
 
-            if (!file_exists($cachefile)) {
-                $lock = $lockfactory->get_lock($cachefile, 5);
-            }
+            return;
+        }
 
-            try {
-                $this->dispatcher = cachedDispatcher($this->configure_routes(...), ['cacheFile' => $cachefile]);
-            } finally {
-                if (isset($lock)) {
-                    $lock->release();
-                }
+        $cachefile = $this->get_cache_file();
+        $lockfactory = lock_config::get_lock_factory('local_snazzyroute');
+
+        if (!file_exists($cachefile)) {
+            $lock = $lockfactory->get_lock($cachefile, 5);
+        }
+        try {
+            $this->dispatcher = cachedDispatcher($this->configure_routes(...), ['cacheFile' => $cachefile]);
+        } finally {
+            if (isset($lock)) {
+                $lock->release();
             }
         }
     }

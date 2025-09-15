@@ -19,9 +19,12 @@ declare(strict_types=1);
 namespace local_snazzyroute;
 
 use cache;
-use context_system;
 use core\router\route_loader as base_route_loader;
 use core\router\route_loader_interface;
+use local_snazzyroute\fragment\fragment_expander;
+use local_snazzyroute\fragment\snazzy_fragment;
+use local_snazzyroute\params\placeholder_expander;
+use local_snazzyroute\params\snazzy_placeholder;
 use local_snazzyroute\params\url_param;
 use Slim\App;
 use Slim\Interfaces\RouteInterface;
@@ -46,23 +49,15 @@ final class route_loader extends base_route_loader implements route_loader_inter
     public function configure_routes(App $app): array {
         $routes = parent::configure_routes($app);
 
-        $placeholderregexes = [];
-        $placeholderreplacements = [];
-
-        foreach (self::get_all_placeholders() as $name => $replacement) {
-            $placeholderregexes[] = '/(.*\{[^:]+:)' . preg_quote($name) . '(\}.*)/';
-            $placeholderreplacements[] = "\\1$replacement\\2";
-        }
+        $paramexpander = new placeholder_expander(self::get_all_placeholders());
+        $fragmentexpander = new fragment_expander(self::get_all_fragments());
 
         foreach ($this->get_all_app_routes() as $handlerclass => [ $moodleurl, $snazzyurls ]) {
             foreach ($snazzyurls as $snazzyurl) {
 
-                // Map and update any placeholders in the snazzy URL.
-                $snazzyurl = preg_replace(
-                    $placeholderregexes,
-                    $placeholderreplacements,
-                    $snazzyurl
-                );
+                $snazzyurl = $fragmentexpander->expand_fragments($snazzyurl);
+                $snazzyurl = $paramexpander->expand_placeholders($snazzyurl);
+
                 $routes[$snazzyurl] = $app->any($snazzyurl, new handler(\core\di::get($handlerclass)));
             }
         }
@@ -89,7 +84,7 @@ final class route_loader extends base_route_loader implements route_loader_inter
     /**
      * Get an array of placeholder names => replacement values
      *
-     * @return array{string: string}
+     * @return snazzy_placeholder[]
      */
     protected function get_all_placeholders(): array {
         $cache = cache::make('core', 'routes');
@@ -102,4 +97,19 @@ final class route_loader extends base_route_loader implements route_loader_inter
         return $placeholders;
     }
 
+    /**
+     * Get all fragments
+     *
+     * @return snazzy_fragment[]
+     */
+    protected function get_all_fragments(): array {
+        $cache = cache::make('core', 'routes');
+
+        if (!($fragments = $cache->get('fragments'))) {
+            $fragments = snazzy_fragment::discover_fragments();
+            $cache->set('fragments', $fragments);
+        }
+
+        return $fragments;
+    }
 }

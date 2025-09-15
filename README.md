@@ -1,19 +1,46 @@
 # Snazzy, readable routes for Moodle
 
-Moodle's `url_rewriter` interface can be used to intercept instances of `moodle_url` and rewrite them.
-We can combine this functionality with Moodle 4.5's optional router to create SEO optimised, readable
-and sensible URL paths for Moodle.
+Snazzy URL's provides a way of mapping Moodle's traditional .php URL's into more modern,
+human-readable URL's.
 
-This plugin provides a `url_rewriter` to match `moodle_url` paths to a clean URL, and extends Moodle's
-`route_loader` interface to match the rewritten URL back to a traditional file path style URL.
+These cleaner URL's provide a few benefits:
+1. Human-readable URL's are easier for people to understand
+2. Cleaner URL's improve Search Engine Optimization (SEO)
+3. Hierarchical URL's can be manipulated by users for quick navigation.
 
-Rather than writing our own logic to match a traditional url "_/course/view.php?id=1_" to a clean url "_/course/EG101_"
-we can make use of the nikic/FastRoute dispatcher which is now bundled within Moodle to match against a
-`moodle_url`.
 
-## Configuring
+| Name                | Original URL                     | Snazzy URL                            |
+|---------------------|----------------------------------|---------------------------------------|
+| Course view         | /course/view.php?id=1            | /APcq/tc101                           |
+| View course section | /course/section.php?id=3         | /d5Ef/tc101/general                   |
+| View forum          | /mod/forum/view.php?id=1         | /w75fBytg/tc101/general/announcements |
+| Course participants | /user/index.php?id=1             | /APcq/tc101/-/participants            |
+| Course logs report  | /report/log/index.php?courseid=1 | /APcq/tc101/-/reports/log             |
 
-Add the following configuration values to config.php:
+These routes make use of a [sqid](https://sqids.org/) to encode and decode all the ID's that make up the URL's
+hierarchy. In the example above, `w75fBytg` in the view forum URL encodes four different ID's in the same order
+they appear in the URL: The course, the section, the module type, and finally the individual module instance.
+
+This means that snazzy URL's can be directly manipulated by the user to some degree with sensible results.
+`/w75fBytg/tc101` is also a valid URL for the TC101 course, because the sqid still encodes the course ID.
+
+
+
+## Installation
+
+**This plugin is currently offered as an Alpha version, and is not recommended for production sites**.
+
+**Recommended**: You should have either the `bcmath` or `gmp` extension installed to make use of sqids
+in the URL's, otherwise a basic fallback will be used.
+
+Install the plugin by cloning this repository into the `local/` directory within Moodle:
+```shell
+git clone https://github.com/Vidalia/moodle-local_snazzyroute.git /path/to/moodle/local/snazzyroute
+```
+
+Don't forget to `chown -R` and `chmod -R` the directory to ensure the webserver can access the files.
+
+You will also need to modify your config.php:
 
 ```php
 // Tell Moodle to use the snazzy URL rewriter to rewrite outputted URL's
@@ -42,20 +69,27 @@ global $CFG;
 
 ## Implementing custom routes in plugins
 
-Create a route definition
+Snazzyroute uses an auto-discovery system to load routes, placeholders, and URL fragments. 
+To extend the plugin, you need to create classes in your plugin's `classes/` directory with
+the appropriate annotations.
+
+### Creating route definitions
+
+A route definition maps a single "traditional" Moodle URL with one or more snazzy equivalents,
+and vice versa:
 
 ```php
 <?php
 
 namespace my_plugin\snazzyroute;
 
-#[\local_snazzyroute\handler\snazzyroute(
+#[\local_snazzyroute\routes\snazzyroute(
     // FastRoute URL patten that matches 'original' moodle_url's. 
     moodleurl: "/plugin/path/index.php"
     // A list of FastRoute patterns that this handler can convert
     // back to 'original' moodle URL's.
     // Can be an array of patterns to match multiple
-    snazzyroutes: '/course/{course:course}/my_plugin/'
+    snazzyroutes: '/{sqid:sqid}/{course:course}/my_plugin/'
 )]
 class my_route_definition extends \local_snazzyroute\route_definition {
 
@@ -100,6 +134,39 @@ class my_route_definition extends \local_snazzyroute\route_definition {
 }
 ```
 
+### Parameters and Fragments
+
+Many URL fragments are repeated. For example the `/{sqid}/{course}` prefix. These fragments can be placed
+into URL definitions by surrounding the fragment name with double brackets:
+```php
+#[\local_snazzyroute\routes\snazzyroute(
+    moodleurl: "/plugin/path/index.php"
+    snazzyroutes: '/[[course_fragment]]/-/my_plugin/'
+)]
+```
+Fragments don't include leading or trailing slashes.
+
+You can write your own reusable fragments by adding the `\local_snazzyroute\fragment\snazzy_fragment` attribute
+to a helper class that extends `\local_snazzyroute\fragment\url_fragment`:
+```php
+#[\local_snazzyroute\fragment\snazzy_fragment(
+    name: 'my_fragment',
+    value: '{sqid:sqid}/{course:course}')
+]
+class course_fragment extends \local_snazzyroute\fragment\url_fragment {
+
+    /**
+     * Return the fragment.
+     *
+     * @param int|string $id
+     * @return string
+     * @throws dml_exception
+     */
+    public function get_fragment(int|string $id): string {
+        return "my/fragment/path";
+    }
+```
+
 There are a number of reusable URL parameter types available that can be used in the route
 definition strings. When the routes are loaded, these strings are simply replaced with their
 regex equivalent.
@@ -112,9 +179,9 @@ regex equivalent.
 | `:user`    | Matches a user identifier                   |
 | `:sqid`    | Matches a hashid/[sqid](https://sqids.org/) |
 
-These parameter types can be used in the `\local_snazzyroute\handler\snazzyroute` attribute like so:
+These parameter types can be used in the `\local_snazzyroute\routes\snazzyroute` attribute like so:
 ```php
-#[\local_snazzyroute\handler\snazzyroute(
+#[\local_snazzyroute\routes\snazzyroute(
     moodleurl: "/plugin/path/index.php"
     snazzyroutes: [
         '/{identifier:sqid}/{courseid:course}/{sectionname:section}'

@@ -20,6 +20,9 @@ namespace local_snazzyroute\middleware;
 
 use core\exception\required_capability_exception;
 use dml_exception;
+use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Stream;
+use GuzzleHttp\Psr7\StreamWrapper;
 use local_snazzyroute\route_definition;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -48,7 +51,7 @@ class forbidden_error_middleware implements MiddlewareInterface {
         try {
             return $handler->handle($request);
         } catch (required_capability_exception $e) {
-            echo "Fuck off.";
+            return new Response(401, body: "Forbidden");
         }
     }
 
