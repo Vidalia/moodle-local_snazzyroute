@@ -68,4 +68,16 @@ class section_fragment extends course_fragment {
 
         return "$sqid/$courseparam/$sectionparam";
     }
+
+    /**
+     * The section fragment has two ID's, the course ID and the section ID.
+     *
+     * @param ServerRequestInterface $request
+     * @return array{int, int}
+     */
+    #[\Override]
+    // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found
+    public function get_ids(ServerRequestInterface $request): array {
+        return parent::get_ids($request);
+    }
 }

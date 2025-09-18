@@ -52,6 +52,11 @@ final class di {
             definition: get(snazzy_route_loader::class)
         );
 
+        $hook->add_definition(
+            id: \core\router::class,
+            definition: get(snazzy_router::class)
+        );
+
         if (empty($CFG->local_snazzyroute_id_alphabet)) {
             $CFG->local_snazzyroute_id_alphabet = 'RBXpuHSA0JTmxOfdb8yZgPIQrc6zG1LDowNUhaistl7F9nvK2j3eE4qWkM5YVC';
         }

@@ -18,17 +18,14 @@ declare(strict_types=1);
 
 namespace local_snazzyroute\middleware;
 
+use context_system;
 use core\exception\required_capability_exception;
-use dml_exception;
 use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Psr7\Stream;
-use GuzzleHttp\Psr7\StreamWrapper;
-use local_snazzyroute\route_definition;
+use local_snazzyroute\output\error_page;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Slim\Exception\HttpNotFoundException;
 
 /**
  * Request handler
@@ -51,7 +48,13 @@ class forbidden_error_middleware implements MiddlewareInterface {
         try {
             return $handler->handle($request);
         } catch (required_capability_exception $e) {
-            return new Response(401, body: "Forbidden");
+            global $OUTPUT, $PAGE;
+
+            $page = new error_page($OUTPUT, $PAGE);
+            $PAGE->set_context(context_system::instance());
+            $PAGE->set_url($request->getUri()->getPath(), $request->getQueryParams());
+
+            return new Response(404, body: $page(404));
         }
     }
 

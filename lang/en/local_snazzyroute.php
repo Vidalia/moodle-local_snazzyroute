@@ -27,3 +27,8 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['pluginname'] = 'Snazzy routes';
 $string['privacy:metadata'] = 'Snazzy routes does not store any personal data';
+
+$string['setting:404page'] = '404 not found';
+$string['setting:404page:description'] = 'Content for the 404 not found error page';
+$string['setting:403page'] = '403 forbidden';
+$string['setting:403page:description'] = 'Content for the 403 forbidden error page';

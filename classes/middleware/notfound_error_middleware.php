@@ -18,9 +18,10 @@ declare(strict_types=1);
 
 namespace local_snazzyroute\middleware;
 
-use dml_exception;
+use context_system;
+use dml_missing_record_exception;
 use GuzzleHttp\Psr7\Response;
-use local_snazzyroute\route_definition;
+use local_snazzyroute\output\error_page;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -47,8 +48,14 @@ class notfound_error_middleware implements MiddlewareInterface {
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface {
         try {
             return $handler->handle($request);
-        } catch (HttpNotFoundException) {
-            return new Response(403, body: "No.");
+        } catch (HttpNotFoundException | dml_missing_record_exception) {
+            global $OUTPUT, $PAGE;
+
+            $page = new error_page($OUTPUT, $PAGE);
+            $PAGE->set_context(context_system::instance());
+            $PAGE->set_url($request->getUri()->getPath(), $request->getQueryParams());
+
+            return new Response(404, body: $page(404));
         }
     }
 
